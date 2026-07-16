@@ -1,0 +1,67 @@
+%YAML 1.2
+---
+# Original grammar written for spanlight/MDEditor — no upstream .sublime-syntax
+# for Nginx config is vendored by sharkdp/bat or present in the pinned
+# sublimehq/Packages commit. Intentionally "good enough" (not exhaustive):
+# comments, block keywords, directive names, strings, variables, and numbers.
+# MIT licensed, see ../syntaxes/NOTICE.
+name: Nginx
+file_extensions:
+  - nginx
+  - conf
+first_line_match: '(?i:^\s*(user|worker_processes|events|http)\b)'
+scope: source.nginx
+
+contexts:
+  main:
+    - include: comments
+    - include: blocks
+    - include: strings
+    - include: variables
+    - include: numbers
+    - include: directives
+    - include: punctuation
+
+  comments:
+    - match: '#.*$'
+      scope: comment.line.number-sign.nginx
+
+  blocks:
+    - match: '\b(http|events|server|location|upstream|stream|mail|map|if|geo|split_clients|limit_except|types)\b'
+      scope: keyword.control.block.nginx
+
+  strings:
+    - match: '"'
+      scope: punctuation.definition.string.begin.nginx
+      push:
+        - meta_scope: string.quoted.double.nginx
+        - match: '\\.'
+          scope: constant.character.escape.nginx
+        - match: '"'
+          scope: punctuation.definition.string.end.nginx
+          pop: true
+    - match: "'"
+      scope: punctuation.definition.string.begin.nginx
+      push:
+        - meta_scope: string.quoted.single.nginx
+        - match: "'"
+          scope: punctuation.definition.string.end.nginx
+          pop: true
+
+  variables:
+    - match: '\$\{[A-Za-z_][A-Za-z0-9_]*\}'
+      scope: variable.other.nginx
+    - match: '\$[A-Za-z_][A-Za-z0-9_]*'
+      scope: variable.other.nginx
+
+  numbers:
+    - match: '\b[0-9]+[a-zA-Z]*\b'
+      scope: constant.numeric.nginx
+
+  directives:
+    - match: '^\s*([A-Za-z_][A-Za-z0-9_]*)\b'
+      scope: support.function.directive.nginx
+
+  punctuation:
+    - match: '[{};]'
+      scope: punctuation.terminator.nginx

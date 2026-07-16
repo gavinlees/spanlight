@@ -1,0 +1,130 @@
+Vendored Sublime Text grammar files — provenance and licenses
+==============================================================
+
+These .sublime-syntax files are vendored (not submoduled) so the crate builds
+offline and the asset set is reviewable. They are compiled into
+../syntaxes.packdump by `cargo run --features assets-build --bin pack-assets`.
+
+1. From sublimehq/Packages @ 759d6eed9b4beed87e602a23303a121c3a6c2fb3
+   (https://github.com/sublimehq/Packages — the commit pinned by sharkdp/bat
+   for syntect compatibility), with sharkdp/bat's compatibility patches applied
+   (https://github.com/sharkdp/bat/tree/master/assets/patches, Apache-2.0/MIT):
+
+     Markdown.sublime-syntax     (Markdown/,   bat patch applied + spanlight patch, see below)
+     JSON.sublime-syntax         (JSON/)
+     YAML.sublime-syntax         (YAML/)
+     Rust.sublime-syntax         (Rust/,       bat patch applied)
+     Python.sublime-syntax       (Python/,     bat patch applied)
+     JavaScript.sublime-syntax   (JavaScript/, bat patch applied)
+     Bash.sublime-syntax         (ShellScript/, bat patch applied)
+     C.sublime-syntax            (C++/)
+     C++.sublime-syntax          (C++/)
+     Go.sublime-syntax           (Go/)
+     HTML.sublime-syntax         (HTML/)
+     CSS.sublime-syntax          (CSS/)
+     SQL.sublime-syntax          (SQL/)
+
+   License (sublimehq/Packages LICENSE):
+     "Permission to copy, use, modify, sell and distribute this software is
+      granted. This software is provided 'as is' without express or implied
+      warranty, and with no claim as to its suitability for any purpose."
+
+   spanlight patch to Markdown.sublime-syntax: added fenced-code-block contexts
+   for swift/css/html/yaml/toml (marked with a "spanlight:" comment in the file)
+   so those fences embed their grammars; upstream only covers a fixed language
+   list that omits them.
+
+2. Swift.sublime-syntax — from sharkdp/bat assets/syntaxes/02_Extra
+   (bat's syntect-ready build), originally
+   https://github.com/quiqueg/Swift-Sublime-Package (MIT).
+
+3. TypeScript.sublime-syntax — from sharkdp/bat assets/syntaxes/02_Extra
+   (bat's syntect-ready conversion), originally
+   https://github.com/Microsoft/TypeScript-Sublime-Plugin (Apache-2.0).
+
+4. TOML.sublime-syntax — from
+   https://github.com/jasonwilliams/sublime_toml_highlighting (MIT).
+
+4a. Diff.sublime-syntax — from sublimehq/Packages @ 759d6eed9b4beed87e602a23303a121c3a6c2fb3
+    (same pinned commit as group 1), fetched raw (no bat patch needed). Same
+    license as group 1.
+
+5. From sublimehq/Packages @ 759d6eed9b4beed87e602a23303a121c3a6c2fb3 (same
+   pinned commit as group 1), fetched raw — i.e. WITHOUT sharkdp/bat's
+   syntect-compatibility patches, since bat's asset build doesn't cover these
+   languages. Same license as group 1.
+
+     Java.sublime-syntax          (Java/)
+     PHP.sublime-syntax           (PHP/, HTML-wrapped embedding.php scope)
+     PHP Source.sublime-syntax    (PHP/, pure source.php scope, embedded by
+                                   plain ```php fences)
+     Objective-C.sublime-syntax   (Objective-C/)
+     Objective-C++.sublime-syntax (Objective-C/)
+     Perl.sublime-syntax          (Perl/)
+     R.sublime-syntax             (R/)
+     C#.sublime-syntax            (C#/)
+     Lua.sublime-syntax           (Lua/)
+     Ruby.sublime-syntax          (Ruby/)
+     Groovy.sublime-syntax        (Groovy/)
+     Matlab.sublime-syntax        (Matlab/)
+     Scala.sublime-syntax         (Scala/)
+     Haskell.sublime-syntax       (Haskell/)
+     Pascal.sublime-syntax        (Pascal/, also serves Delphi/Object Pascal
+                                   via the ```objectpascal / ```delphi fence
+                                   aliases spanlight adds)
+
+6. Kotlin.sublime-syntax — from https://github.com/guille/sublime-kotlin
+   @ c353694169c047bd746c93c214289fc52d152cae (Unlicense/public domain).
+
+7. Julia.sublime-syntax — from https://github.com/JuliaEditorSupport/Julia-sublime
+   @ 3366b10be91aaab7a61ae0bc0a5af5cc375e58d1 (MIT).
+
+8. Elixir.sublime-syntax — from
+   https://github.com/princemaple/elixir-sublime-syntax
+   @ 4fb01891dd17434dde42887bc821917a30f4e010 (MIT).
+
+9. COBOL.sublime-syntax — from https://github.com/adukhan99/sublime_cobol
+   @ 27825ee0220fb7fee73617f7404d4d214dc71b8f, path syntaxes/COBOL.sublime-syntax
+   (BSD 2-Clause).
+
+10. Dart.sublime-syntax, PowerShell.sublime-syntax, Zig.sublime-syntax —
+    original grammars, written from scratch for spanlight/MDEditor (not
+    ported from any upstream source). No syntect-compatible .sublime-syntax
+    existed anywhere for these three languages — Dart and PowerShell only
+    ever had legacy TextMate .tmLanguage grammars (a format syntect cannot
+    load), and no Sublime grammar for Zig could be found at all. They cover
+    comments, strings (including raw/triple-quoted/interpolated forms,
+    PowerShell here-strings), numeric literals, keywords, builtin types, and
+    a handful of language-specific idioms (Dart's `$interpolation`,
+    PowerShell's `[Type]` casts and `Verb-Noun` cmdlet names, Zig's
+    `@builtin` calls) — intentionally "good enough" rather than exhaustive,
+    matching the bar of the rest of this asset set.
+    License: MIT (Copyright MDEditor contributors). Maintained upstream at
+    https://github.com/gavinlees/sublime-syntax-extras so users of these
+    languages can extend and contribute back.
+
+11. Dockerfile.sublime-syntax, GraphQL.sublime-syntax, Nginx.sublime-syntax —
+    original grammars, written from scratch for spanlight/MDEditor (not
+    ported from any upstream source), added so the native editor also
+    highlights the same on-demand-catalog spot-check samples used to exercise
+    the preview's Prism autoloader (see test_languages.md). None of the three
+    exist in the pinned sublimehq/Packages commit or in sharkdp/bat's asset
+    set; each only ever had community TextMate/Sublime packages under
+    separate, non-vendorable licenses, so these are original "good enough"
+    (not exhaustive) grammars in the same spirit as group 10: comments,
+    block/instruction keywords, strings, variables, and numbers.
+    License: MIT (Copyright MDEditor contributors). Maintained upstream at
+    https://github.com/gavinlees/sublime-syntax-extras alongside group 10.
+
+spanlight patch to Markdown.sublime-syntax (continued): added fenced-code-block
+contexts for kotlin/julia/elixir/scala/haskell/pascal/matlab/lua/groovy/cobol/perl
+(perl's grammar was vendored in group 5 above but upstream Markdown.sublime-syntax
+never had a fence rule for it at all), dart/powershell(+pwsh/ps1 aliases)/zig
+(group 10, original grammars), dockerfile(+docker alias)/graphql(+gql alias)/
+nginx/diff(+patch alias) (groups 4a/11),
+restored working embeds for java/csharp/php/html+php/r/objc/objc++/ruby (their
+upstream match rules exist but point at grammars sharkdp/bat doesn't vendor —
+now supplied by groups 5-9 above), and widened the golang fence-tag match to
+also accept the plain "go" alias (upstream only matched "golang" even though
+Go.sublime-syntax was already vendored, so a bare ```go fence silently fell
+through to the generic catch-all instead of getting real Go highlighting).

@@ -1,0 +1,117 @@
+%YAML 1.2
+---
+# Original grammar written for spanlight/MDEditor — no upstream syntect-
+# compatible .sublime-syntax for PowerShell exists (only a legacy
+# .tmLanguage, which syntect can't load). Intentionally "good enough" (not
+# exhaustive): comments, strings (incl. here-strings, interpolation),
+# variables, numbers, keywords, word operators, type casts, and Verb-Noun
+# cmdlet names. MIT licensed, see ../syntaxes/NOTICE.
+name: PowerShell
+file_extensions:
+  - ps1
+  - psm1
+  - psd1
+scope: source.powershell
+
+contexts:
+  main:
+    - include: comments
+    - include: strings
+    - include: variables
+    - include: numbers
+    - include: word-operators
+    - include: keywords
+    - include: types
+    - include: cmdlets
+    - include: punctuation
+
+  comments:
+    - match: '<#'
+      scope: punctuation.definition.comment.begin.powershell
+      push:
+        - meta_scope: comment.block.powershell
+        - match: '#>'
+          scope: punctuation.definition.comment.end.powershell
+          pop: true
+    - match: '#.*$'
+      scope: comment.line.number-sign.powershell
+
+  strings:
+    - match: "@'"
+      scope: punctuation.definition.string.begin.powershell
+      push:
+        - meta_scope: string.quoted.single.heredoc.powershell
+        - match: "^'@"
+          scope: punctuation.definition.string.end.powershell
+          pop: true
+    - match: '@"'
+      scope: punctuation.definition.string.begin.powershell
+      push:
+        - meta_scope: string.quoted.double.heredoc.powershell
+        - include: interpolation
+        - match: '^"@'
+          scope: punctuation.definition.string.end.powershell
+          pop: true
+    - match: "'"
+      scope: punctuation.definition.string.begin.powershell
+      push:
+        - meta_scope: string.quoted.single.powershell
+        - match: "''"
+          scope: constant.character.escape.powershell
+        - match: "'"
+          scope: punctuation.definition.string.end.powershell
+          pop: true
+    - match: '"'
+      scope: punctuation.definition.string.begin.powershell
+      push:
+        - meta_scope: string.quoted.double.powershell
+        - include: interpolation
+        - match: '`.'
+          scope: constant.character.escape.powershell
+        - match: '"'
+          scope: punctuation.definition.string.end.powershell
+          pop: true
+
+  interpolation:
+    - match: '\$[A-Za-z_][A-Za-z0-9_:]*'
+      scope: variable.other.readwrite.powershell
+    - match: '\$\('
+      scope: punctuation.section.interpolation.begin.powershell
+      push:
+        - meta_content_scope: meta.interpolation.powershell
+        - match: '\)'
+          scope: punctuation.section.interpolation.end.powershell
+          pop: true
+        - include: main
+
+  variables:
+    - match: '\$(true|false|null)\b'
+      scope: constant.language.powershell
+    - match: '\$(\{[^}]+\}|[A-Za-z_][A-Za-z0-9_:]*|[?^$_])'
+      scope: variable.other.readwrite.powershell
+
+  numbers:
+    - match: '(?i)\b0x[0-9a-f]+\b'
+      scope: constant.numeric.hexadecimal.powershell
+    - match: '(?i)\b[0-9]+(\.[0-9]+)?(kb|mb|gb|tb|pb)?\b'
+      scope: constant.numeric.powershell
+
+  word-operators:
+    - match: '(?i)(?<![A-Za-z0-9_-])-(eq|ne|gt|lt|ge|le|like|notlike|match|notmatch|contains|notcontains|in|notin|is|isnot|as|and|or|not|xor|band|bor|bxor|bnot|shl|shr|replace|split|join|f)\b'
+      scope: keyword.operator.word.powershell
+
+  keywords:
+    - match: '(?i)\b(begin|process|end|param|return|break|continue|switch|if|elseif|else|for|foreach|in|while|do|until|function|filter|workflow|class|enum|try|catch|finally|throw|trap|exit|data|dynamicparam|from|hidden|static|using)\b'
+      scope: keyword.control.powershell
+
+  types:
+    - match: '\[[A-Za-z_][A-Za-z0-9_.\[\],]*\]'
+      scope: support.type.powershell
+
+  cmdlets:
+    - match: '\b[A-Z][A-Za-z0-9]*-[A-Za-z0-9]+\b'
+      scope: support.function.powershell
+
+  punctuation:
+    - match: '\.\.|::|[-+*/%]=?|=|!|[.,;:]'
+      scope: keyword.operator.powershell

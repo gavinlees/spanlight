@@ -1,0 +1,30 @@
+[package]
+name = "spanlight"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Incremental, FFI-friendly syntax highlighting: feed edits, get back styled spans for only the lines that changed. Markdown-rooted with embedded fenced-code languages, powered by syntect."
+repository = "https://github.com/gavinlees/spanlight"
+keywords = ["syntax-highlighting", "editor", "incremental", "markdown"]
+categories = ["text-editors", "parsing"]
+
+[dependencies]
+syntect = { version = "5.2", default-features = false, features = ["parsing", "regex-fancy", "dump-load"] }
+
+[features]
+# Enables the pack-assets bin that compiles assets/syntaxes/*.sublime-syntax
+# into assets/syntaxes.packdump. Not needed at runtime.
+assets-build = ["syntect/yaml-load", "syntect/dump-create"]
+
+[[bin]]
+name = "pack-assets"
+required-features = ["assets-build"]
+
+[dev-dependencies]
+criterion = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bench]]
+name = "keystroke"
+harness = false
