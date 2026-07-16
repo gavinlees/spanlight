@@ -100,8 +100,9 @@ configurable root grammar (currently Markdown), span diffing hints, `uniffi`
 feature flag exposing bindings directly from this crate.
 
 CI runs `cargo test` + `cargo clippy` on {macos-14, ubuntu-latest}, stable +
-MSRV (1.70), plus a `pack-assets` + `git diff --exit-code` job proving the
-checked-in dump matches the grammars.
+MSRV (1.85 — tracks `rust-version` in Cargo.toml; bumped from an earlier 1.70
+as transitive dev-dependencies drifted past it), plus a `pack-assets` +
+`git diff --exit-code` job proving the checked-in dump matches the grammars.
 
 ## License
 

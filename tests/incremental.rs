@@ -74,6 +74,7 @@ fn total_utf16(s: &Session) -> u64 {
 }
 
 #[test]
+#[allow(clippy::format_collect)]
 fn fence_toggle_with_budget_one_continuation() {
     let mut s = Session::new(theme());
     let text = (0..60).map(|i| format!("para {i} **bold** text\n")).collect::<String>();
@@ -92,6 +93,7 @@ fn fence_toggle_with_budget_one_continuation() {
 }
 
 #[test]
+#[allow(clippy::format_collect)]
 fn edit_while_continuation_pending_is_not_lost() {
     let mut s = Session::new(theme());
     let text = (0..300).map(|i| format!("line {i}\n")).collect::<String>();

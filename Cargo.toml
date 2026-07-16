@@ -2,6 +2,7 @@
 name = "spanlight"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.85"
 license = "MIT"
 description = "Incremental, FFI-friendly syntax highlighting: feed edits, get back styled spans for only the lines that changed. Markdown-rooted with embedded fenced-code languages, powered by syntect."
 repository = "https://github.com/gavinlees/spanlight"

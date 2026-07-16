@@ -519,6 +519,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::format_collect)]
     fn typing_in_prose_touches_one_line() {
         let mut s = Session::new(test_theme());
         let text = (0..200).map(|i| format!("line {i} of prose\n")).collect::<String>();
@@ -564,6 +565,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::format_collect)]
     fn opening_a_fence_cascades_and_continuation_converges() {
         let mut s = Session::new(test_theme());
         let text = (0..400).map(|i| format!("prose line {i}\n")).collect::<String>();
