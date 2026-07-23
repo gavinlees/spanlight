@@ -172,4 +172,63 @@ fn double(x: i32) -> i32 {
         assert!(hl.highlight("js", "const x = 1;").is_none());
         assert!(!hl.supports("js"));
     }
+
+    /// T1 spike measurement: tokenizing the `test_languages.md` rust fence
+    /// via tree-sitter vs syntect's own line-by-line parse with the same
+    /// bundled grammar set spanlight ships, isolated from `Session`
+    /// overhead. `cargo test --release --features tree-sitter -- --nocapture
+    /// perf_rust_fence_vs_syntect` to see the printed numbers.
+    #[test]
+    fn perf_rust_fence_vs_syntect() {
+        use syntect::easy::HighlightLines;
+        use syntect::highlighting::Theme;
+        use syntect::parsing::Scope;
+
+        const ITERS: usize = 2000;
+        const FENCE_BODY: &str = "use std::collections::HashMap;\n\nfn main() {\n    let mut scores = HashMap::new();\n    scores.insert(String::from(\"Blue\"), 10);\n    scores.insert(String::from(\"Yellow\"), 50);\n\n    for (team, score) in &scores {\n        println!(\"{}: {}\", team, score);\n    }\n\n    let team_name = String::from(\"Blue\");\n    let score = scores.get(&team_name).copied().unwrap_or(0);\n}\n";
+
+        let ss = crate::syntax_set();
+        let syntax = ss
+            .find_syntax_by_scope(Scope::new("source.rust").expect("static scope"))
+            .expect("Rust grammar missing from embedded syntax set");
+        let theme = Theme::default();
+        // Warm up: first touch lazily compiles the grammar's regexes.
+        HighlightLines::new(syntax, &theme)
+            .highlight_line(FENCE_BODY.lines().next().unwrap(), ss)
+            .unwrap();
+
+        let syntect_elapsed = {
+            let start = std::time::Instant::now();
+            for _ in 0..ITERS {
+                let mut hl = HighlightLines::new(syntax, &theme);
+                for line in FENCE_BODY.lines() {
+                    std::hint::black_box(hl.highlight_line(line, ss).unwrap());
+                }
+            }
+            start.elapsed() / ITERS as u32
+        };
+
+        let ts = TreeSitterFenceHighlighter::new();
+        std::hint::black_box(ts.highlight("rust", FENCE_BODY)); // warm up
+        let tree_sitter_elapsed = {
+            let start = std::time::Instant::now();
+            for _ in 0..ITERS {
+                std::hint::black_box(ts.highlight("rust", FENCE_BODY));
+            }
+            start.elapsed() / ITERS as u32
+        };
+
+        println!(
+            "syntect:     {syntect_elapsed:?} per pass ({} lines, avg over {ITERS})",
+            FENCE_BODY.lines().count()
+        );
+        println!(
+            "tree-sitter: {tree_sitter_elapsed:?} per pass ({} lines, avg over {ITERS})",
+            FENCE_BODY.lines().count()
+        );
+        println!(
+            "ratio (syntect / tree-sitter): {:.2}x",
+            syntect_elapsed.as_secs_f64() / tree_sitter_elapsed.as_secs_f64()
+        );
+    }
 }
