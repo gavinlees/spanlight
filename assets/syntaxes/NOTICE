@@ -55,76 +55,41 @@ offline and the asset set is reviewable. They are compiled into
    languages. Same license as group 1.
 
      Java.sublime-syntax          (Java/)
-     PHP.sublime-syntax           (PHP/, HTML-wrapped embedding.php scope)
-     PHP Source.sublime-syntax    (PHP/, pure source.php scope, embedded by
-                                   plain ```php fences)
      Objective-C.sublime-syntax   (Objective-C/)
      Objective-C++.sublime-syntax (Objective-C/)
-     Perl.sublime-syntax          (Perl/)
-     R.sublime-syntax             (R/)
      C#.sublime-syntax            (C#/)
-     Lua.sublime-syntax           (Lua/)
-     Ruby.sublime-syntax          (Ruby/)
-     Groovy.sublime-syntax        (Groovy/)
-     Matlab.sublime-syntax        (Matlab/)
-     Scala.sublime-syntax         (Scala/)
-     Haskell.sublime-syntax       (Haskell/)
-     Pascal.sublime-syntax        (Pascal/, also serves Delphi/Object Pascal
-                                   via the ```objectpascal / ```delphi fence
-                                   aliases spanlight adds)
 
 6. Kotlin.sublime-syntax — from https://github.com/guille/sublime-kotlin
    @ c353694169c047bd746c93c214289fc52d152cae (Unlicense/public domain).
 
-7. Julia.sublime-syntax — from https://github.com/JuliaEditorSupport/Julia-sublime
-   @ 3366b10be91aaab7a61ae0bc0a5af5cc375e58d1 (MIT).
-
-8. Elixir.sublime-syntax — from
-   https://github.com/princemaple/elixir-sublime-syntax
-   @ 4fb01891dd17434dde42887bc821917a30f4e010 (MIT).
-
-9. COBOL.sublime-syntax — from https://github.com/adukhan99/sublime_cobol
-   @ 27825ee0220fb7fee73617f7404d4d214dc71b8f, path syntaxes/COBOL.sublime-syntax
-   (BSD 2-Clause).
-
-10. Dart.sublime-syntax, PowerShell.sublime-syntax, Zig.sublime-syntax —
-    original grammars, written from scratch for spanlight/MDEditor (not
-    ported from any upstream source). No syntect-compatible .sublime-syntax
-    existed anywhere for these three languages — Dart and PowerShell only
-    ever had legacy TextMate .tmLanguage grammars (a format syntect cannot
-    load), and no Sublime grammar for Zig could be found at all. They cover
-    comments, strings (including raw/triple-quoted/interpolated forms,
-    PowerShell here-strings), numeric literals, keywords, builtin types, and
-    a handful of language-specific idioms (Dart's `$interpolation`,
-    PowerShell's `[Type]` casts and `Verb-Noun` cmdlet names, Zig's
-    `@builtin` calls) — intentionally "good enough" rather than exhaustive,
-    matching the bar of the rest of this asset set.
+11. Dockerfile.sublime-syntax — original grammar, written from scratch for
+    spanlight/MDEditor (not ported from any upstream source), added so the
+    native editor also highlights the same on-demand-catalog spot-check
+    samples used to exercise the preview's Prism autoloader (see
+    test_languages.md). Dockerfile doesn't exist in the pinned
+    sublimehq/Packages commit or in sharkdp/bat's asset set; it only ever had
+    community TextMate/Sublime packages under separate, non-vendorable
+    licenses, so this is an original "good enough" (not exhaustive) grammar:
+    comments, block/instruction keywords, strings, variables, and numbers.
     License: MIT (Copyright MDEditor contributors). Maintained upstream at
-    https://github.com/gavinlees/sublime-syntax-extras so users of these
-    languages can extend and contribute back.
-
-11. Dockerfile.sublime-syntax, GraphQL.sublime-syntax, Nginx.sublime-syntax —
-    original grammars, written from scratch for spanlight/MDEditor (not
-    ported from any upstream source), added so the native editor also
-    highlights the same on-demand-catalog spot-check samples used to exercise
-    the preview's Prism autoloader (see test_languages.md). None of the three
-    exist in the pinned sublimehq/Packages commit or in sharkdp/bat's asset
-    set; each only ever had community TextMate/Sublime packages under
-    separate, non-vendorable licenses, so these are original "good enough"
-    (not exhaustive) grammars in the same spirit as group 10: comments,
-    block/instruction keywords, strings, variables, and numbers.
-    License: MIT (Copyright MDEditor contributors). Maintained upstream at
-    https://github.com/gavinlees/sublime-syntax-extras alongside group 10.
+    https://github.com/gavinlees/sublime-syntax-extras.
 
 spanlight patch to Markdown.sublime-syntax (continued): added fenced-code-block
-contexts for kotlin/julia/elixir/scala/haskell/pascal/matlab/lua/groovy/cobol/perl
-(perl's grammar was vendored in group 5 above but upstream Markdown.sublime-syntax
-never had a fence rule for it at all), dart/powershell(+pwsh/ps1 aliases)/zig
-(group 10, original grammars), dockerfile(+docker alias)/graphql(+gql alias)/
-nginx/diff(+patch alias) (groups 4a/11),
-restored working embeds for java/csharp/php/html+php/r/objc/objc++/ruby (their
-upstream match rules exist but point at grammars sharkdp/bat doesn't vendor —
-now supplied by groups 5-9 above), and widened the golang fence-tag match to
-also accept the plain "go" alias (upstream only matched "golang" even though
-Go.sublime-syntax was already vendored, so a bare ```go fence silently fell
-through to the generic catch-all instead of getting real Go highlighting).
+contexts for dockerfile(+docker alias)/diff(+patch alias) (groups 4a/11),
+restored working embeds for java/csharp/objc/objc++ (their upstream match
+rules exist but point at grammars sharkdp/bat doesn't vendor — now supplied
+by group 5 above), and widened the golang fence-tag match to also accept the
+plain "go" alias (upstream only matched "golang" even though Go.sublime-syntax
+was already vendored, so a bare ```go fence silently fell through to the
+generic catch-all instead of getting real Go highlighting).
+
+Note: Markdown.sublime-syntax still contains fence-embed contexts (by scope
+lookup) for several languages whose grammar files were removed from this
+directory in the mde-hl-grammar-trim-20 trim (kotlin/julia/elixir/scala/
+haskell/pascal/matlab/lua/groovy/cobol/perl/dart/powershell/zig/graphql/
+nginx/php/r/ruby). These embeds degrade gracefully to plain monospace when
+the target scope can't be resolved (syntect embed-by-scope semantics) — see
+`unknown_fence_language_degrades_gracefully` in src/session.rs. They are left
+in place rather than surgically removed from Markdown.sublime-syntax's fence
+table, since embeds by scope are inert (not `include:`s) when the scope is
+absent.

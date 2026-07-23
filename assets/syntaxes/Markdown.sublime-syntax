@@ -1036,12 +1036,14 @@ contexts:
         0: meta.code-fence.definition.begin.julia.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.julia
-      embed_scope: markup.raw.code-fence.julia.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.julia.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.julia grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.julia.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.julia.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1051,12 +1053,14 @@ contexts:
         0: meta.code-fence.definition.begin.elixir.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.elixir
-      embed_scope: markup.raw.code-fence.elixir.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.elixir.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.elixir grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.elixir.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.elixir.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1066,12 +1070,14 @@ contexts:
         0: meta.code-fence.definition.begin.scala.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.scala
-      embed_scope: markup.raw.code-fence.scala.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.scala.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.scala grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.scala.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.scala.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1081,12 +1087,14 @@ contexts:
         0: meta.code-fence.definition.begin.haskell.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.haskell
-      embed_scope: markup.raw.code-fence.haskell.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.haskell.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.haskell grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.haskell.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.haskell.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1096,12 +1104,14 @@ contexts:
         0: meta.code-fence.definition.begin.pascal.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.pascal
-      embed_scope: markup.raw.code-fence.pascal.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.pascal.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.pascal grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.pascal.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.pascal.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1111,12 +1121,14 @@ contexts:
         0: meta.code-fence.definition.begin.matlab.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.matlab
-      embed_scope: markup.raw.code-fence.matlab.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.matlab.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.matlab grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.matlab.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.matlab.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1126,12 +1138,14 @@ contexts:
         0: meta.code-fence.definition.begin.lua.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.lua
-      embed_scope: markup.raw.code-fence.lua.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.lua.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.lua grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.lua.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.lua.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1141,12 +1155,14 @@ contexts:
         0: meta.code-fence.definition.begin.groovy.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.groovy
-      embed_scope: markup.raw.code-fence.groovy.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.groovy.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.groovy grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.groovy.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.groovy.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1156,12 +1172,14 @@ contexts:
         0: meta.code-fence.definition.begin.cobol.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.cobol
-      embed_scope: markup.raw.code-fence.cobol.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.cobol.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.cobol grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.cobol.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.cobol.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1171,12 +1189,14 @@ contexts:
         0: meta.code-fence.definition.begin.perl.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.perl
-      embed_scope: markup.raw.code-fence.perl.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.perl.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.perl grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.perl.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.perl.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1186,12 +1206,14 @@ contexts:
         0: meta.code-fence.definition.begin.dart.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.dart
-      embed_scope: markup.raw.code-fence.dart.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.dart.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.dart grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.dart.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.dart.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1201,12 +1223,14 @@ contexts:
         0: meta.code-fence.definition.begin.powershell.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.powershell
-      embed_scope: markup.raw.code-fence.powershell.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.powershell.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.powershell grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.powershell.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.powershell.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1216,12 +1240,14 @@ contexts:
         0: meta.code-fence.definition.begin.zig.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.zig
-      embed_scope: markup.raw.code-fence.zig.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.zig.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.zig grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.zig.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.zig.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     # spanlight: added fence contexts for dockerfile/graphql/nginx/diff
     # (not in upstream sublimehq/Packages Markdown grammar); same shape as the
     # surrounding entries.
@@ -1249,12 +1275,14 @@ contexts:
         0: meta.code-fence.definition.begin.graphql.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.graphql
-      embed_scope: markup.raw.code-fence.graphql.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.graphql.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.graphql grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.graphql.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.graphql.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1264,12 +1292,14 @@ contexts:
         0: meta.code-fence.definition.begin.nginx.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.nginx
-      embed_scope: markup.raw.code-fence.nginx.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.nginx.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.nginx grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.nginx.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.nginx.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1538,12 +1568,14 @@ contexts:
         0: meta.code-fence.definition.begin.php.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.php
-      embed_scope: markup.raw.code-fence.php.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.php.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.php grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.php.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.php.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1553,12 +1585,14 @@ contexts:
         0: meta.code-fence.definition.begin.html-php.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:embedding.php
-      embed_scope: markup.raw.code-fence.html-php.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.html-php.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no embedding.php grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.html-php.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.html-php.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1568,12 +1602,14 @@ contexts:
         0: meta.code-fence.definition.begin.r.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.r
-      embed_scope: markup.raw.code-fence.r.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.r.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.r grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.r.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.r.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}
@@ -1598,12 +1634,14 @@ contexts:
         0: meta.code-fence.definition.begin.ruby.markdown-gfm
         2: punctuation.definition.raw.code-fence.begin.markdown
         5: constant.other.language-name.markdown
-      embed: scope:source.ruby
-      embed_scope: markup.raw.code-fence.ruby.markdown-gfm
-      escape: '{{code_fence_escape}}'
-      escape_captures:
-        0: meta.code-fence.definition.end.ruby.markdown-gfm
-        1: punctuation.definition.raw.code-fence.end.markdown
+      # spanlight: no source.ruby grammar vendored (dropped in mde-hl-grammar-trim-20); see java fence below.
+      push:
+        - meta_content_scope: markup.raw.code-fence.ruby.markdown-gfm
+        - match: '{{code_fence_escape}}'
+          captures:
+            0: meta.code-fence.definition.end.ruby.markdown-gfm
+            1: punctuation.definition.raw.code-fence.end.markdown
+          pop: true
     - match: |-
          (?x)
           {{fenced_code_block_start}}

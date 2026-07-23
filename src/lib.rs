@@ -125,7 +125,7 @@ mod warm_up_tests {
         let styles = session.style_table();
         let fence_line_count =
             WARMUP_CORPUS.lines().filter(|l| l.starts_with("```") && l.len() > 3).count();
-        assert!(fence_line_count >= 39, "expected fence tags for every bundled grammar, got {fence_line_count}");
+        assert!(fence_line_count >= 22, "expected fence tags for every bundled grammar, got {fence_line_count}");
         for line in session.spans_for_lines(0, session.line_count()) {
             for span in &line.spans {
                 let _ = styles[span.style_id as usize];

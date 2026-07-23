@@ -518,6 +518,21 @@ mod tests {
         assert!(st.monospace, "raw fence interior should still be monospace: {st:?}");
     }
 
+    /// mde-hl-grammar-trim-20: a fence tagged with a language whose grammar
+    /// was dropped from the keep-list (Markdown.sublime-syntax still embeds
+    /// it by scope, but that scope no longer resolves to a packed syntax)
+    /// must degrade the same way an always-unknown tag does — raw monospace
+    /// spans, not a panic and not empty spans.
+    #[test]
+    fn dropped_grammar_fence_language_degrades_gracefully() {
+        let mut s = Session::new(test_theme());
+        set_and_drain(&mut s, "```scala\nsome text\n```\n");
+        let interior = &s.spans_for_lines(1, 1)[0];
+        assert!(!interior.spans.is_empty());
+        let st = style_of(&s, &interior.spans, 2);
+        assert!(st.monospace, "raw fence interior should still be monospace: {st:?}");
+    }
+
     #[test]
     #[allow(clippy::format_collect)]
     fn typing_in_prose_touches_one_line() {

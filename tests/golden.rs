@@ -134,20 +134,18 @@ fn fences_produce_language_styling() {
         ("def greet", "python keyword"),
         ("SELECT id", "sql keyword"),
         ("const x", "js keyword"),
-        ("my $greeting", "perl keyword"),
-        ("final int count", "dart keyword"),
-        ("Get-Greeting", "powershell cmdlet"),
-        ("pub fn main", "zig keyword"),
         ("FROM alpine", "dockerfile instruction"),
-        ("query GetUser", "graphql keyword"),
-        ("listen 80", "nginx directive"),
         ("+++ b/foo.txt", "diff header"),
     ] {
         let line = find_line(needle);
         assert!(line.spans.iter().all(|s| s.m), "{what}: fence interior must be monospace");
+        // More than one distinct color proves real per-token tokenization
+        // happened, not just the flat markup.raw fallback tint (which is
+        // also non-default and would otherwise pass a weaker check).
+        let distinct_colors: std::collections::HashSet<&str> = line.spans.iter().map(|s| s.fg.as_str()).collect();
         assert!(
-            line.spans.iter().any(|s| s.fg != hex([248, 248, 242, 255])),
-            "{what}: expected non-default colors on {:?}, got {:?}",
+            distinct_colors.len() > 1,
+            "{what}: expected multiple distinct colors (real tokenization) on {:?}, got {:?}",
             line.text,
             line.spans
         );
@@ -155,4 +153,27 @@ fn fences_produce_language_styling() {
     // Unknown language degrades to monospace raw, uncolored.
     let raw_line = find_line("plain raw fallback");
     assert!(raw_line.spans.iter().all(|s| s.m));
+
+    // mde-hl-grammar-trim-20: languages dropped from the keep-list degrade
+    // the same way — monospace raw, a single flat color, not a crash or
+    // empty spans. Zig is included here (not in the color-differentiated
+    // list above) precisely because it's in the drop list, not the keep list.
+    for (needle, what) in [
+        ("my $greeting", "perl (dropped)"),
+        ("final int count", "dart (dropped)"),
+        ("Get-Greeting", "powershell (dropped)"),
+        ("pub fn main", "zig (dropped)"),
+        ("query GetUser", "graphql (dropped)"),
+        ("listen 80", "nginx (dropped)"),
+    ] {
+        let line = find_line(needle);
+        assert!(!line.spans.is_empty(), "{what}: fence interior must not be empty");
+        assert!(line.spans.iter().all(|s| s.m), "{what}: fence interior must be monospace");
+        assert!(
+            line.spans.iter().all(|s| s.fg == hex([241, 250, 140, 255])),
+            "{what}: expected the flat markup.raw color on {:?}, got {:?}",
+            line.text,
+            line.spans
+        );
+    }
 }
