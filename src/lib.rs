@@ -17,9 +17,11 @@
 #![forbid(unsafe_code)]
 
 mod document;
+mod interior;
 mod session;
 mod style;
 
+pub use interior::{Capture, FenceHighlighter, InteriorSpan};
 pub use session::{Session, DEFAULT_LINE_BUDGET};
 pub use style::{hue_rotate, Style, ThemeRule, ThemeSpec};
 

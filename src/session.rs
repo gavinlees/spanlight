@@ -2,12 +2,13 @@
 //! budgeted re-highlighting with convergence detection.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use syntect::highlighting::{FontStyle, Highlighter, Theme};
 use syntect::parsing::{ParseState, Scope, ScopeStack, ScopeStackOp, SyntaxReference};
 
 use crate::document::Document;
+use crate::interior::FenceHighlighter;
 use crate::style::{build_theme, Style, ThemeSpec};
 use crate::{syntax_set, Edit, LineSpans, Span, Update};
 
@@ -64,6 +65,10 @@ pub struct Session {
     /// Per-call line cap for set_text/apply_edit/set_theme passes.
     line_budget: u32,
     syntax: &'static SyntaxReference,
+    /// Owns specific fenced-code languages, overlaying its own spans on top
+    /// of syntect's after the normal pass. `None` (the default) leaves every
+    /// fence to syntect — byte-identical to a build with no seam at all.
+    fence_highlighter: Option<Arc<dyn FenceHighlighter>>,
 }
 
 impl Session {
@@ -87,9 +92,19 @@ impl Session {
             last_pass_processed: 0,
             line_budget: DEFAULT_LINE_BUDGET,
             syntax,
+            fence_highlighter: None,
         };
         session.reset_style_table();
         session
+    }
+
+    /// Install (or clear, with `None`) the fence-interior overlay engine.
+    /// Fences whose language `supports()` returns true have their interior
+    /// spans replaced by the highlighter's output; every other fence is
+    /// untouched. Takes effect on the next pass — call after this to force
+    /// immediate re-styling of currently-cached fences.
+    pub fn set_fence_highlighter(&mut self, highlighter: Option<Arc<dyn FenceHighlighter>>) {
+        self.fence_highlighter = highlighter;
     }
 
     /// Replace the whole document. Budgeted like every pass; drain any
@@ -143,6 +158,23 @@ impl Session {
             Some(f) => f.min(first as u32),
             None => first as u32,
         });
+
+        // An edit landing inside an owned fence must not let convergence
+        // stop the pass partway through it — the overlay only re-runs once
+        // a pass's window covers the fence's whole interior (see `run`).
+        if let Some(hl) = &self.fence_highlighter {
+            let edited_first = first as u32;
+            for fence in find_fences(&self.doc) {
+                if fence.interior_first > fence.interior_last || !hl.supports(&fence.lang) {
+                    continue;
+                }
+                let f_first = fence.interior_first as u32;
+                let f_last = fence.interior_last as u32;
+                if edited_first <= f_last && last_spliced >= f_first {
+                    self.dirty_until = self.dirty_until.max(f_last);
+                }
+            }
+        }
 
         let mut update = self.run(self.line_budget as usize);
         update.line_delta = outcome.line_delta;
@@ -295,6 +327,14 @@ impl Session {
         }
 
         self.last_pass_processed = processed as u32;
+
+        if processed > 0 {
+            if let Some(hl) = self.fence_highlighter.clone() {
+                let end = (start + processed - 1) as u32;
+                self.apply_fence_overlay(hl.as_ref(), start as u32, end, &mut changed);
+            }
+        }
+
         let starts = self.doc.line_starts_utf16();
         Update {
             lines: changed
@@ -309,6 +349,191 @@ impl Session {
             pending_from_line: self.dirty_from,
         }
     }
+
+    /// Replace syntect's spans with the plugin's for every owned fence whose
+    /// interior lies fully within `[start, end]` (this call's processed
+    /// window — see `run`'s convergence loop). A fence spanning two separate
+    /// budget windows is picked up in the call whose window first reaches
+    /// its closing line: every earlier line was already highlighted by an
+    /// earlier call (processing is strictly sequential from line 0), so the
+    /// whole interior is cache-fresh by then.
+    fn apply_fence_overlay(
+        &mut self,
+        hl: &dyn FenceHighlighter,
+        start: u32,
+        end: u32,
+        changed: &mut Vec<(u32, Vec<Span>)>,
+    ) {
+        let highlighter = Highlighter::new(&self.theme);
+        let fences = find_fences(&self.doc);
+        let mut touched = false;
+        for fence in fences {
+            if fence.interior_first > fence.interior_last {
+                continue;
+            }
+            let f_last = fence.interior_last as u32;
+            if f_last < start || f_last > end || !hl.supports(&fence.lang) {
+                continue;
+            }
+
+            let mut body = String::new();
+            let mut line_ranges: Vec<(usize, usize)> = Vec::new();
+            for idx in fence.interior_first..=fence.interior_last {
+                let raw = self.doc.lines[idx].text.as_str();
+                let content = raw.strip_suffix('\n').unwrap_or(raw);
+                let body_start = body.len();
+                body.push_str(content);
+                line_ranges.push((body_start, content.len()));
+                if idx != fence.interior_last {
+                    body.push('\n');
+                }
+            }
+            let Some(mut spans) = hl.highlight(&fence.lang, &body) else { continue };
+            spans.sort_by_key(|s| s.start_byte);
+
+            let base_scopes =
+                vec![Scope::new("text.html.markdown").expect("static scope"), Scope::new("markup.raw.code-fence").expect("static scope")];
+            let default_id = style_id_for(&base_scopes, &highlighter, &mut self.memo, &mut self.keys, &mut self.table);
+
+            for (li, &(line_start, line_len)) in line_ranges.iter().enumerate() {
+                let line_idx = fence.interior_first + li;
+                let line_end = line_start + line_len;
+                let mut covered: Vec<(usize, usize, u16)> = Vec::new();
+                for span in &spans {
+                    let s = span.start_byte.max(line_start);
+                    let e = (span.start_byte + span.len_bytes).min(line_end);
+                    if e <= s {
+                        continue;
+                    }
+                    let style_id = match span.capture.scope() {
+                        Some(scope) => {
+                            let mut sc = base_scopes.clone();
+                            sc.push(Scope::new(scope).expect("static scope"));
+                            style_id_for(&sc, &highlighter, &mut self.memo, &mut self.keys, &mut self.table)
+                        }
+                        None => default_id,
+                    };
+                    covered.push((s - line_start, e - line_start, style_id));
+                }
+                covered.sort_by_key(|c| c.0);
+                let raw = self.doc.lines[line_idx].text.as_str();
+                let content = raw.strip_suffix('\n').unwrap_or(raw);
+                let new_spans = overlay_line_spans(content, &covered, default_id);
+                if new_spans != self.cache[line_idx].spans {
+                    self.cache[line_idx].spans = new_spans.clone();
+                    touched = true;
+                    if let Some(entry) = changed.iter_mut().find(|(l, _)| *l as usize == line_idx) {
+                        entry.1 = new_spans;
+                    } else {
+                        changed.push((line_idx as u32, new_spans));
+                    }
+                }
+            }
+        }
+        if touched {
+            changed.sort_by_key(|(l, _)| *l);
+        }
+    }
+}
+
+/// A fenced-code region found by [`find_fences`]. `interior_first >
+/// interior_last` marks an empty fence (open line immediately followed by
+/// close, or no close before EOF with nothing after the open).
+struct FenceRegion {
+    lang: String,
+    interior_first: usize,
+    interior_last: usize,
+}
+
+/// Scan the document for fenced-code blocks (` ``` ` or `~~~`, >=3 chars,
+/// <4 spaces indent — matching CommonMark's fence rule closely enough for
+/// this purpose). Recomputed fresh from `doc` every pass; not cached, since
+/// a line scan of a document this size is microseconds (see the T0 plan).
+fn find_fences(doc: &Document) -> Vec<FenceRegion> {
+    let mut fences = Vec::new();
+    let n = doc.lines.len();
+    let mut i = 0usize;
+    while i < n {
+        let raw = doc.lines[i].text.as_str();
+        let line = raw.strip_suffix('\n').unwrap_or(raw);
+        let trimmed = line.trim_start();
+        let indent = line.len() - trimmed.len();
+        if indent < 4 {
+            if let Some((ch, count, info)) = fence_open(trimmed) {
+                let lang = info.split_whitespace().next().unwrap_or("").to_lowercase();
+                let interior_first = i + 1;
+                let mut j = interior_first;
+                while j < n {
+                    let raw2 = doc.lines[j].text.as_str();
+                    let l2 = raw2.strip_suffix('\n').unwrap_or(raw2);
+                    let t2 = l2.trim_start();
+                    let ind2 = l2.len() - t2.len();
+                    if ind2 < 4 && !t2.is_empty() && t2.len() >= count && t2.chars().all(|c| c == ch) {
+                        break;
+                    }
+                    j += 1;
+                }
+                fences.push(FenceRegion { lang, interior_first, interior_last: j.saturating_sub(1) });
+                i = j + 1;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    fences
+}
+
+/// `trimmed` is a line with leading whitespace already stripped. Returns
+/// the fence char, run length, and trimmed info string when `trimmed` opens
+/// a fence.
+fn fence_open(trimmed: &str) -> Option<(char, usize, &str)> {
+    let ch = trimmed.chars().next()?;
+    if ch != '`' && ch != '~' {
+        return None;
+    }
+    let count = trimmed.chars().take_while(|&c| c == ch).count();
+    if count < 3 {
+        return None;
+    }
+    let rest = trimmed[count..].trim();
+    if ch == '`' && rest.contains('`') {
+        return None; // backtick fences can't have a backtick in the info string
+    }
+    Some((ch, count, rest))
+}
+
+/// Build one line's overlay spans: `covered` are non-overlapping, ascending,
+/// line-local byte ranges with their resolved style id; gaps take
+/// `default_id`.
+fn overlay_line_spans(content: &str, covered: &[(usize, usize, u16)], default_id: u16) -> Vec<Span> {
+    let mut spans: Vec<Span> = Vec::new();
+    let mut byte_cursor = 0usize;
+    for &(cs, ce, sid) in covered {
+        push_overlay_span(&mut spans, content, byte_cursor, cs, default_id);
+        push_overlay_span(&mut spans, content, cs, ce, sid);
+        byte_cursor = byte_cursor.max(ce);
+    }
+    push_overlay_span(&mut spans, content, byte_cursor, content.len(), default_id);
+    spans
+}
+
+fn push_overlay_span(spans: &mut Vec<Span>, content: &str, from_byte: usize, to_byte: usize, style_id: u16) {
+    if to_byte <= from_byte {
+        return;
+    }
+    let start_utf16 = content[..from_byte].encode_utf16().count() as u32;
+    let end_utf16 = content[..to_byte].encode_utf16().count() as u32;
+    let len_utf16 = end_utf16 - start_utf16;
+    if len_utf16 == 0 {
+        return;
+    }
+    if let Some(last) = spans.last_mut() {
+        if last.style_id == style_id && last.start_utf16 + last.len_utf16 == start_utf16 {
+            last.len_utf16 += len_utf16;
+            return;
+        }
+    }
+    spans.push(Span { start_utf16, len_utf16, style_id });
 }
 
 fn pack(fg: [u8; 4]) -> u32 {
@@ -368,7 +593,7 @@ fn highlight_line(
         if len_utf16 == 0 {
             return;
         }
-        let style_id = style_id_for(stack, highlighter, memo, keys, table);
+        let style_id = style_id_for(stack.as_slice(), highlighter, memo, keys, table);
         // Merge with the previous span when styles are identical.
         if let Some(last) = spans.last_mut() {
             if last.style_id == style_id && last.start_utf16 + last.len_utf16 == start_utf16 {
@@ -388,18 +613,21 @@ fn highlight_line(
     spans
 }
 
+/// Resolves (and interns) the style id for a scope stack. Used both for the
+/// syntect parse (`stack.as_slice()`, root scope at index 0) and for the
+/// fence overlay's synthetic stacks (`[markdown root, markup.raw.code-fence,
+/// <capture scope>?]`, same shape so the monospace/root convention holds).
 fn style_id_for(
-    stack: &ScopeStack,
+    scopes: &[Scope],
     highlighter: &Highlighter,
     memo: &mut HashMap<Vec<Scope>, u16>,
     keys: &mut HashMap<StyleKey, u16>,
     table: &mut Vec<Style>,
 ) -> u16 {
-    let scopes: Vec<Scope> = stack.as_slice().to_vec();
-    if let Some(&id) = memo.get(&scopes) {
+    if let Some(&id) = memo.get(scopes) {
         return id;
     }
-    let resolved = highlighter.style_for_stack(&scopes);
+    let resolved = highlighter.style_for_stack(scopes);
     let (raw, source) = mono_scopes();
     let monospace = scopes
         .iter()
@@ -421,13 +649,14 @@ fn style_id_for(
         table.push(style);
         id
     });
-    memo.insert(scopes, id);
+    memo.insert(scopes.to_vec(), id);
     id
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::interior::{Capture, InteriorSpan};
 
     fn test_theme() -> ThemeSpec {
         ThemeSpec {
@@ -655,5 +884,120 @@ mod tests {
             pos += sp.len_utf16;
         }
         assert_eq!(pos as usize, "# Title with **bold** and `code`\n".encode_utf16().count());
+    }
+
+    // --- Fence-interior engine seam (mde-hl-ts-engine-seam) ---
+
+    /// Owns lang `"fake"`; marks each interior line's first whitespace-
+    /// delimited word `Capture::Keyword`, leaving the rest unstyled.
+    struct FakeFenceHighlighter;
+
+    impl FenceHighlighter for FakeFenceHighlighter {
+        fn supports(&self, lang: &str) -> bool {
+            lang == "fake"
+        }
+
+        fn highlight(&self, _lang: &str, body: &str) -> Option<Vec<InteriorSpan>> {
+            let mut spans = Vec::new();
+            let mut offset = 0usize;
+            for line in body.split('\n') {
+                if let Some(word) = line.split_whitespace().next() {
+                    if !word.is_empty() {
+                        spans.push(InteriorSpan { start_byte: offset, len_bytes: word.len(), capture: Capture::Keyword });
+                    }
+                }
+                offset += line.len() + 1;
+            }
+            Some(spans)
+        }
+    }
+
+    #[test]
+    fn fence_overlay_styles_interior_leaves_delimiters_and_prose_untouched() {
+        let mut s = Session::new(test_theme());
+        s.set_fence_highlighter(Some(Arc::new(FakeFenceHighlighter)));
+        set_and_drain(&mut s, "prose\n```fake\nalpha rest\nbeta more\n```\nafter\n");
+
+        // Interior lines: first word takes the `keyword` color and is
+        // monospace; the rest of the line is monospace but not keyword-colored.
+        let interior0 = &s.spans_for_lines(2, 1)[0];
+        let kw = style_of(&s, &interior0.spans, 0); // "alpha"
+        assert_eq!(kw.fg, [255, 121, 198, 255], "first word should take the keyword color");
+        assert!(kw.monospace);
+        let rest = style_of(&s, &interior0.spans, 6); // "rest"
+        assert_ne!(rest.fg, [255, 121, 198, 255], "only the first word should be keyword-colored");
+        assert!(rest.monospace);
+
+        let interior1 = &s.spans_for_lines(3, 1)[0];
+        let kw1 = style_of(&s, &interior1.spans, 0); // "beta"
+        assert_eq!(kw1.fg, [255, 121, 198, 255]);
+
+        // Delimiter lines are untouched by the overlay: no keyword color.
+        for delim_line in [1u32, 4] {
+            let delim = &s.spans_for_lines(delim_line, 1)[0];
+            assert!(
+                !delim.spans.iter().any(|sp| style_of(&s, &delim.spans, sp.start_utf16).fg == [255, 121, 198, 255]),
+                "fence delimiter line {delim_line} must not be overlaid"
+            );
+        }
+
+        // Prose lines are untouched.
+        let prose = &s.spans_for_lines(0, 1)[0];
+        assert!(!prose.spans.iter().any(|sp| style_of(&s, &prose.spans, sp.start_utf16).fg == [255, 121, 198, 255]));
+    }
+
+    #[test]
+    fn edit_inside_owned_fence_reoverlays_prose_edit_does_not_touch_it() {
+        let mut s = Session::new(test_theme());
+        s.set_fence_highlighter(Some(Arc::new(FakeFenceHighlighter)));
+        set_and_drain(&mut s, "prose\n```fake\nalpha one\n```\nafter\n");
+
+        // Edit inside the fence interior, right after "alpha".
+        let fence_line_start: u64 = "prose\n```fake\n".encode_utf16().count() as u64;
+        let update = s.apply_edit(Edit { start_utf16: fence_line_start + 5, len_utf16: 0, replacement: "x".into() });
+        let lines = drain(&mut s, update);
+        assert!(lines.iter().any(|l| l.line == 2), "edited fence-interior line should be reported");
+        let interior = &s.spans_for_lines(2, 1)[0];
+        let kw = style_of(&s, &interior.spans, 0);
+        assert_eq!(kw.fg, [255, 121, 198, 255], "overlay must re-apply after an edit inside an owned fence");
+
+        // Edit in prose, well away from the fence: must not re-churn it.
+        let update2 = s.apply_edit(Edit { start_utf16: 0, len_utf16: 0, replacement: "X".into() });
+        let lines2 = drain(&mut s, update2);
+        assert!(!lines2.iter().any(|l| l.line == 2), "prose edit must not spuriously re-touch fence lines");
+    }
+
+    #[test]
+    fn incremental_matches_fresh_with_fence_overlay_installed() {
+        let script: Vec<(u64, u64, &str)> = vec![
+            (0, 0, "# Head\n\ntext **bold** here\n"),
+            (8, 0, "```fake\none two\n```\n"),
+            (9, 0, "three four\n"), // inside the fence
+            (8, 10, ""),
+            (0, 2, "## "),
+            (5, 0, "🦀漢 mixed 🚀\n"),
+            (3, 4, "X"),
+        ];
+        let mut incremental = Session::new(test_theme());
+        incremental.set_fence_highlighter(Some(Arc::new(FakeFenceHighlighter)));
+        set_and_drain(&mut incremental, "");
+        for (start, len, repl) in &script {
+            let u = incremental.apply_edit(Edit {
+                start_utf16: *start,
+                len_utf16: *len,
+                replacement: (*repl).to_string(),
+            });
+            drain(&mut incremental, u);
+        }
+        let mut fresh = Session::new(test_theme());
+        fresh.set_fence_highlighter(Some(Arc::new(FakeFenceHighlighter)));
+        let final_text = incremental.text();
+        set_and_drain(&mut fresh, &final_text);
+        assert_eq!(incremental.line_count(), fresh.line_count());
+        assert_eq!(
+            resolved_lines(&incremental),
+            resolved_lines(&fresh),
+            "incremental state with overlay installed must equal fresh highlight of the same text"
+        );
     }
 }
