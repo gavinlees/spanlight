@@ -11,11 +11,17 @@ categories = ["text-editors", "parsing"]
 
 [dependencies]
 syntect = { version = "5.2", default-features = false, features = ["parsing", "regex-fancy", "dump-load"] }
+tree-sitter = { version = "0.26.11", optional = true }
+tree-sitter-highlight = { version = "0.26.11", optional = true }
+tree-sitter-rust = { version = "0.24.2", optional = true }
 
 [features]
 # Enables the pack-assets bin that compiles assets/syntaxes/*.sublime-syntax
 # into assets/syntaxes.packdump. Not needed at runtime.
 assets-build = ["syntect/yaml-load", "syntect/dump-create"]
+# T1 spike: tree-sitter runtime + rust grammar, gated so it costs nothing
+# unless enabled by a downstream crate (mdeditor_core).
+tree-sitter = ["dep:tree-sitter", "dep:tree-sitter-highlight", "dep:tree-sitter-rust"]
 
 [[bin]]
 name = "pack-assets"

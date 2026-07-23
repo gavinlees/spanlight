@@ -20,10 +20,14 @@ mod document;
 mod interior;
 mod session;
 mod style;
+#[cfg(feature = "tree-sitter")]
+mod treesitter;
 
 pub use interior::{Capture, FenceHighlighter, InteriorSpan};
 pub use session::{Session, DEFAULT_LINE_BUDGET};
 pub use style::{hue_rotate, Style, ThemeRule, ThemeSpec};
+#[cfg(feature = "tree-sitter")]
+pub use treesitter::TreeSitterFenceHighlighter;
 
 use std::sync::OnceLock;
 use syntect::parsing::SyntaxSet;
